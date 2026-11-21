@@ -1,0 +1,35 @@
+# Temporäre Update- & Sicherungsdateien
+*.old
+*.new
+*.tmp
+*.temp
+*.bak
+*~
+
+# Protokolle und Logs
+*.log
+
+# Lokale Konfigurationen & Geheimnisse (nie in Git einchecken)
+*.local.json
+update_config.local.json
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.pfx
+*.cert
+credentials.json
+secrets.*
+
+# Windows Systemdateien
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+
+# IDE & Editor Konfigurationen
+.vscode/
+.idea/
+*.suo
+*.user
