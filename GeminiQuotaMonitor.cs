@@ -57,8 +57,6 @@ namespace GeminiQuotaMonitor {
         public string WeeklyResetStr = "";
         public double FiveHourPercent = -1;
         public string FiveHourResetStr = "";
-        public double ArgonPercent = -1;
-        public string ArgonResetStr = "";
         public string PlanName = "";
         public int PromptCredits = 0;
         public int FlowCredits = 0;
@@ -82,10 +80,6 @@ namespace GeminiQuotaMonitor {
         private TextBlock txtFiveHourSubtitle;
         private TextBlock txtFiveHourPct;
         private WpfPath pathFiveHourArc;
-        private TextBlock txtArgonTitle;
-        private TextBlock txtArgonSubtitle;
-        private TextBlock txtArgonPct;
-        private WpfPath pathArgonArc;
         private TextBlock txtFooter;
         private Border pinBtnV;
         private TextBlock pinTbV;
@@ -101,9 +95,6 @@ namespace GeminiQuotaMonitor {
         private TextBlock txtFiveHourSubtitleH;
         private TextBlock txtFiveHourPctH;
         private WpfPath pathFiveHourArcH;
-        private TextBlock txtArgonSubtitleH;
-        private TextBlock txtArgonPctH;
-        private WpfPath pathArgonArcH;
         private StackPanel quotaPanelH;
         private StackPanel offlinePanelH;
         private StackPanel statusPanelH;
@@ -132,8 +123,10 @@ namespace GeminiQuotaMonitor {
         private bool isResizing = false;
         private double dragOffsetX = 0;
         private const double HORIZONTAL_THRESHOLD = 320.0;
+        private const double MIN_HORIZONTAL_WIDTH = 340.0;
         private const double VERTICAL_WIDTH = 236.0;
-        private const double DEFAULT_HORIZONTAL_WIDTH = 560.0;
+        private const double DEFAULT_HORIZONTAL_WIDTH = 460.0;
+        private const double HORIZONTAL_STATUS_THRESHOLD = 595.0;
 
         private bool antigravityEverSeen = false;
         private int missingWindowTicks = 0;
@@ -194,7 +187,7 @@ namespace GeminiQuotaMonitor {
 
             SizeChanged += (s, e) => {
                 if (isHorizontalMode && statusPanelH != null) {
-                    statusPanelH.Visibility = ActualWidth >= 590 ? Visibility.Visible : Visibility.Collapsed;
+                    statusPanelH.Visibility = ActualWidth >= HORIZONTAL_STATUS_THRESHOLD ? Visibility.Visible : Visibility.Collapsed;
                 }
             };
 
@@ -590,13 +583,8 @@ namespace GeminiQuotaMonitor {
 
             // ITEM 2: WEEKLY LIMIT
             var weeklyGrid = CreateMetricRow("Weekly Limit Remaining", "Laden...", out txtWeeklyTitle, out txtWeeklySubtitle, out txtWeeklyPct, out pathWeeklyArc);
-            weeklyGrid.Margin = new Thickness(0, 0, 0, 4);
+            weeklyGrid.Margin = new Thickness(0, 0, 0, 3);
             quotaPanel.Children.Add(weeklyGrid);
-
-            // ITEM 3: GEMINI 4 ARGON LIMIT
-            var argonGrid = CreateMetricRow("Gemini 4 Argon Limit", "Laden...", out txtArgonTitle, out txtArgonSubtitle, out txtArgonPct, out pathArgonArc);
-            argonGrid.Margin = new Thickness(0, 0, 0, 3);
-            quotaPanel.Children.Add(argonGrid);
 
             rootStack.Children.Add(quotaPanel);
 
@@ -833,45 +821,6 @@ namespace GeminiQuotaMonitor {
             weeklyStackH.Children.Add(txtWeeklySubtitleH);
             quotaPanelH.Children.Add(weeklyStackH);
 
-            // Divider between Weekly and Argon
-            var divWA = CreateDivider();
-            divWA.Margin = new Thickness(7, 0, 7, 0);
-            quotaPanelH.Children.Add(divWA);
-
-            // Argon Metric
-            var argonStackH = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            argonStackH.Children.Add(new TextBlock {
-                Text = "Argon",
-                FontSize = 10.5,
-                FontWeight = FontWeights.Medium,
-                Foreground = new SolidColorBrush(Color.FromRgb(161, 161, 170)),
-                VerticalAlignment = VerticalAlignment.Center
-            });
-            txtArgonPctH = new TextBlock {
-                Text = "--%",
-                FontSize = 11.5,
-                FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(Color.FromRgb(228, 228, 231)),
-                Margin = new Thickness(4, 0, 3, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            argonStackH.Children.Add(txtArgonPctH);
-
-            var ringArgonH = new Grid { Width = 14, Height = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) };
-            ringArgonH.Children.Add(new Ellipse { Width = 14, Height = 14, Stroke = new SolidColorBrush(Color.FromRgb(46, 46, 54)), StrokeThickness = 1.8 });
-            pathArgonArcH = new WpfPath { StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
-            ringArgonH.Children.Add(pathArgonArcH);
-            argonStackH.Children.Add(ringArgonH);
-
-            txtArgonSubtitleH = new TextBlock {
-                Text = "Laden...",
-                FontSize = 9.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(113, 113, 122)),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            argonStackH.Children.Add(txtArgonSubtitleH);
-            quotaPanelH.Children.Add(argonStackH);
-
             centerContainer.Children.Add(quotaPanelH);
 
             // 2b: Offline Panel Horizontal
@@ -1030,7 +979,7 @@ namespace GeminiQuotaMonitor {
                         if (!isHorizontalMode) {
                             SetLayoutMode(true);
                         }
-                        Width = Math.Max(340, targetWidth);
+                        Width = Math.Max(MIN_HORIZONTAL_WIDTH, targetWidth);
                     } else {
                         if (isHorizontalMode) {
                             SetLayoutMode(false);
@@ -1078,7 +1027,7 @@ namespace GeminiQuotaMonitor {
                 horizontalContainer.Visibility = Visibility.Visible;
                 outerBorder.Padding = new Thickness(8, 4, 2, 4);
                 outerBorder.CornerRadius = new CornerRadius(7);
-                if (Width < 340) {
+                if (Width < MIN_HORIZONTAL_WIDTH) {
                     Width = DEFAULT_HORIZONTAL_WIDTH;
                 }
             } else {
@@ -1385,26 +1334,6 @@ namespace GeminiQuotaMonitor {
                 if (pathFiveHourArcH != null) pathFiveHourArcH.Data = null;
             }
 
-            // Argon
-            if (data.ArgonPercent >= 0) {
-                string pct = Math.Round(data.ArgonPercent) + "%";
-                txtArgonPct.Text = pct;
-                txtArgonSubtitle.Text = data.ArgonResetStr;
-                UpdateRing(pathArgonArc, data.ArgonPercent);
-
-                if (txtArgonPctH != null) txtArgonPctH.Text = pct;
-                if (txtArgonSubtitleH != null) txtArgonSubtitleH.Text = CleanResetString(data.ArgonResetStr);
-                UpdateRing(pathArgonArcH, data.ArgonPercent, 14);
-            } else {
-                txtArgonPct.Text = "--%";
-                txtArgonSubtitle.Text = "Nicht verfügbar";
-                pathArgonArc.Data = null;
-
-                if (txtArgonPctH != null) txtArgonPctH.Text = "--%";
-                if (txtArgonSubtitleH != null) txtArgonSubtitleH.Text = "N/A";
-                if (pathArgonArcH != null) pathArgonArcH.Data = null;
-            }
-
             if (!isApplyingUpdate && !isCheckingUpdate) {
                 UpdateFooterText();
             }
@@ -1655,10 +1584,9 @@ namespace GeminiQuotaMonitor {
                 var groups = (ArrayList)respObj["groups"];
                 foreach (Dictionary<string, object> g in groups) {
                     string dName = g.ContainsKey("displayName") && g["displayName"] != null ? g["displayName"].ToString() : "";
-                    bool isArgonGroup = dName.IndexOf("Argon", StringComparison.OrdinalIgnoreCase) >= 0;
-                    bool isGeminiGroup = dName.IndexOf("Gemini", StringComparison.OrdinalIgnoreCase) >= 0 && !isArgonGroup;
+                    bool isGeminiGroup = dName.IndexOf("Gemini", StringComparison.OrdinalIgnoreCase) >= 0;
 
-                    if ((isGeminiGroup || isArgonGroup) && g.ContainsKey("buckets") && g["buckets"] is ArrayList) {
+                    if (isGeminiGroup && g.ContainsKey("buckets") && g["buckets"] is ArrayList) {
                         var buckets = (ArrayList)g["buckets"];
                         foreach (Dictionary<string, object> b in buckets) {
                             string bId = b.ContainsKey("bucketId") && b["bucketId"] != null ? b["bucketId"].ToString() : "";
@@ -1668,14 +1596,10 @@ namespace GeminiQuotaMonitor {
 
                             double frac = ParseFraction(remObj);
 
-                            if (isArgonGroup || bId.IndexOf("argon", StringComparison.OrdinalIgnoreCase) >= 0) {
-                                data.ArgonPercent = frac * 100.0;
-                                bool isWeeklyWindow = string.IsNullOrEmpty(win) || win.IndexOf("week", StringComparison.OrdinalIgnoreCase) >= 0;
-                                data.ArgonResetStr = FormatResetTime(resetTime, isWeeklyWindow);
-                            } else if (bId == "gemini-weekly" || win == "weekly") {
+                            if (string.Equals(bId, "gemini-weekly", StringComparison.OrdinalIgnoreCase) || string.Equals(win, "weekly", StringComparison.OrdinalIgnoreCase)) {
                                 data.WeeklyPercent = frac * 100.0;
                                 data.WeeklyResetStr = FormatResetTime(resetTime, true);
-                            } else if (bId == "gemini-5h" || win == "5h") {
+                            } else if (string.Equals(bId, "gemini-5h", StringComparison.OrdinalIgnoreCase) || string.Equals(win, "5h", StringComparison.OrdinalIgnoreCase)) {
                                 data.FiveHourPercent = frac * 100.0;
                                 data.FiveHourResetStr = FormatResetTime(resetTime, false);
                             }
@@ -1709,8 +1633,8 @@ namespace GeminiQuotaMonitor {
                 }
             }
 
-            // Fallback if weekly, 5h, or argon wasn't in QuotaSummary
-            if ((data.FiveHourPercent < 0 || data.ArgonPercent < 0) && u.ContainsKey("cascadeModelConfigData") && u["cascadeModelConfigData"] is Dictionary<string, object>) {
+            // Fallback if 5h wasn't in QuotaSummary
+            if (data.FiveHourPercent < 0 && u.ContainsKey("cascadeModelConfigData") && u["cascadeModelConfigData"] is Dictionary<string, object>) {
                 var cm = (Dictionary<string, object>)u["cascadeModelConfigData"];
                 if (cm.ContainsKey("clientModelConfigs") && cm["clientModelConfigs"] is ArrayList) {
                     var cfgs = (ArrayList)cm["clientModelConfigs"];
@@ -1719,20 +1643,12 @@ namespace GeminiQuotaMonitor {
                         if (!c.ContainsKey("quotaInfo") || !(c["quotaInfo"] is Dictionary<string, object>)) continue;
                         var qi = (Dictionary<string, object>)c["quotaInfo"];
 
-                        if (lbl.IndexOf("Argon", StringComparison.OrdinalIgnoreCase) >= 0) {
-                            if (data.ArgonPercent < 0 && qi.ContainsKey("remainingFraction")) {
-                                data.ArgonPercent = ParseFraction(qi["remainingFraction"]) * 100.0;
-                                if (qi.ContainsKey("resetTime") && qi["resetTime"] != null) {
-                                    data.ArgonResetStr = FormatResetTime(qi["resetTime"].ToString(), true);
-                                }
+                        if (lbl.IndexOf("Gemini", StringComparison.OrdinalIgnoreCase) >= 0 && qi.ContainsKey("remainingFraction")) {
+                            data.FiveHourPercent = ParseFraction(qi["remainingFraction"]) * 100.0;
+                            if (qi.ContainsKey("resetTime") && qi["resetTime"] != null) {
+                                data.FiveHourResetStr = FormatResetTime(qi["resetTime"].ToString(), false);
                             }
-                        } else if (lbl.IndexOf("Gemini", StringComparison.OrdinalIgnoreCase) >= 0) {
-                            if (data.FiveHourPercent < 0 && qi.ContainsKey("remainingFraction")) {
-                                data.FiveHourPercent = ParseFraction(qi["remainingFraction"]) * 100.0;
-                                if (qi.ContainsKey("resetTime") && qi["resetTime"] != null) {
-                                    data.FiveHourResetStr = FormatResetTime(qi["resetTime"].ToString(), false);
-                                }
-                            }
+                            break;
                         }
                     }
                 }
@@ -1849,7 +1765,7 @@ namespace GeminiQuotaMonitor {
     }
 
     public static class UpdateManager {
-        public const string DefaultAppVersion = "1.0";
+        public const string DefaultAppVersion = "1.1";
         public const string VersionFileName = "VERSION";
         public const string DefaultGitHubRepo = "hschenke/gemini-quota-monitor";
         public const string DefaultGitHubBranch = "main";
