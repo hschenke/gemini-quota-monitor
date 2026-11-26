@@ -1,6 +1,6 @@
 # Gemini Quota Monitor (Kompaktes Desktop-Widget)
 
-Ein ultrakompaktes, natives Windows-Desktop-Widget (WPF), das deine aktuellen Gemini-Quotas (5-Stunden-Limit, Wochenlimit & Gemini 4 Argon Limit) wie im Antigravity-Menü in Echtzeit anzeigt.
+Ein ultrakompaktes, natives Windows-Desktop-Widget (WPF), das deine aktuellen Gemini-Quotas (5-Stunden-Limit & Wochenlimit) wie im Antigravity-Menü in Echtzeit anzeigt.
 
 ## Neuerungen & Features
 - **Antigravity 2.x Daemon-Discovery:**
@@ -11,8 +11,8 @@ Ein ultrakompaktes, natives Windows-Desktop-Widget (WPF), das deine aktuellen Ge
   - Über den **`⬆`-Button** in der Titelleiste lässt sich jederzeit manuell nach Updates suchen; bei verfügbarem Update leuchtet der Button grün und in der Kompakt-Ansicht erscheint zusätzlich ein klickbares Update-Banner.
   - Nach Bestätigung wird die neue Version atomar heruntergeladen/gezogen und die Anwendung startet automatisch in der aktualisierten Version neu (lokale Einstellungen in `update_config.local.json` bleiben vollständig erhalten).
 - **Zwei Ansichtsmodi (Kompaktkarte & Einzeiler):**
-  - **Kompakt-Karten-Ansicht (Standard):** Vertikales Widget (236px) mit 3 Zeilen: **Five Hour Limit Remaining**, **Weekly Limit Remaining** und **Gemini 4 Argon Limit**.
-  - **Lange Zeilen-Ansicht (Ticker / Statusleiste):** Flacher, eleganter Einzeiler (~32px hoch), in dem alle drei Angaben nebeneinander stehen (`5h 100% ◯ 4h 0m | Weekly 100% ◯ 1d 0h | Argon 100% ◯ 6d 23h`).
+  - **Kompakt-Karten-Ansicht (Standard):** Vertikales Widget (236px) mit 2 Zeilen: **Five Hour Limit Remaining** und **Weekly Limit Remaining**.
+  - **Lange Zeilen-Ansicht (Ticker / Statusleiste):** Flacher, eleganter Einzeiler (~32px hoch), in dem beide Angaben nebeneinander stehen (`5h 100% ◯ 4h 0m | Weekly 100% ◯ 1d 0h`).
 - **Mit der Maus langziehbar (Interaktives Resizing):**
   - Am rechten Rand befindet sich ein dezenter Zieh-Griff (`❙`), der beim Drüberfahren aufleuchtet (`↔`).
   - Zieht man das Widget nach rechts auf, wechselt es ab ~320px automatisch in die flache Einzeiler-Ansicht.
