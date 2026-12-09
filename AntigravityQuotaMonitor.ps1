@@ -92,7 +92,7 @@ try {
                 
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                     <TextBlock Name="TxtLastUpdate" Text="Letztes Update: --:--:--" FontSize="11" Foreground="#71717A"/>
-                    <TextBlock Name="TxtNextUpdate" Text="Nächstes Update in: 60s" FontSize="10" Foreground="#52525B" Margin="0,2,0,0"/>
+                    <TextBlock Name="TxtNextUpdate" Text="Nächstes Update in: 30s" FontSize="10" Foreground="#52525B" Margin="0,2,0,0"/>
                 </StackPanel>
 
                 <CheckBox Name="ChkTopmost" Grid.Column="1" Content="Immer oben" IsChecked="True" 
@@ -128,7 +128,8 @@ $txtNextUpdate   = $window.FindName("TxtNextUpdate")
 $chkTopmost      = $window.FindName("ChkTopmost")
 $btnRefresh      = $window.FindName("BtnRefresh")
 
-$script:countdown = 60
+$script:refreshIntervalSeconds = 30
+$script:countdown = $script:refreshIntervalSeconds
 
 # Topmost toggle
 $chkTopmost.Add_Checked({ $window.Topmost = $true })
@@ -330,7 +331,7 @@ function Update-QuotaView {
     $result = Get-AntigravityData
     $now = Get-Date
     $txtLastUpdate.Text = "Letztes Update: $($now.ToString('HH:mm:ss'))"
-    $script:countdown = 60
+    $script:countdown = $script:refreshIntervalSeconds
 
     if (-not $result.Success) {
         $bannerStatus.Visibility = [System.Windows.Visibility]::Visible
@@ -485,7 +486,7 @@ $btnRefresh.Add_Click({
 # Initial Update
 Update-QuotaView
 
-# Countdown / Refresh Timer (runs every second to update countdown, refreshes data every 60s)
+# Countdown / Refresh Timer (runs every second to update countdown, refreshes data every 30s)
 $timer = New-Object System.Windows.Threading.DispatcherTimer
 $timer.Interval = [TimeSpan]::FromSeconds(1)
 $timer.Add_Tick({

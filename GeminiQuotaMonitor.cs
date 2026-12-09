@@ -127,6 +127,7 @@ namespace GeminiQuotaMonitor {
         private const double VERTICAL_WIDTH = 236.0;
         private const double DEFAULT_HORIZONTAL_WIDTH = 460.0;
         private const double HORIZONTAL_STATUS_THRESHOLD = 595.0;
+        private const int QUOTA_REFRESH_INTERVAL_SECONDS = 30;
 
         private bool antigravityEverSeen = false;
         private int missingWindowTicks = 0;
@@ -212,7 +213,7 @@ namespace GeminiQuotaMonitor {
             windowWatchTimer.Start();
 
             timer = new DispatcherTimer();
-            timer.Interval = TimeSpan.FromMinutes(1);
+            timer.Interval = TimeSpan.FromSeconds(QUOTA_REFRESH_INTERVAL_SECONDS);
             timer.Tick += Timer_Tick;
             timer.Start();
 
@@ -1765,7 +1766,7 @@ namespace GeminiQuotaMonitor {
     }
 
     public static class UpdateManager {
-        public const string DefaultAppVersion = "1.1";
+        public const string DefaultAppVersion = "1.2";
         public const string VersionFileName = "VERSION";
         public const string DefaultGitHubRepo = "hschenke/gemini-quota-monitor";
         public const string DefaultGitHubBranch = "main";
