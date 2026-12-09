@@ -34,7 +34,7 @@ Ein ultrakompaktes, natives Windows-Desktop-Widget (WPF), das deine aktuellen Ge
   - Refresh-Button (`🔄`): Manuelles Sofort-Update der Quota-Werte.
   - Toggle-Button (`↔`): Wechselt zwischen Zeilen- und Kompakt-Ansicht.
   - Schließen (`✕`): Beendet das Widget manuell.
-- **Automatische Aktualisierung:** Aktualisiert die Quota-Werte jede Minute im Hintergrund, ohne die Oberfläche zu blockieren.
+- **Automatische Aktualisierung:** Aktualisiert die Quota-Werte alle 30 Sekunden im Hintergrund, ohne die Oberfläche zu blockieren.
 
 ---
 
