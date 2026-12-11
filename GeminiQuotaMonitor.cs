@@ -52,11 +52,25 @@ namespace GeminiQuotaMonitor {
         }
     }
 
+    public class QuotaBucketData {
+        public string BucketId = "";
+        public string DisplayName = "";
+        public string Description = "";
+        public string Window = "";
+        public double RemainingPercent = -1;
+        public string ResetStr = "";
+        public bool IsWeekly = false;
+        public int SortOrder = 99;
+    }
+
+    public class QuotaGroupData {
+        public string DisplayName = "";
+        public string Description = "";
+        public List<QuotaBucketData> Buckets = new List<QuotaBucketData>();
+    }
+
     public class QuotaData {
-        public double WeeklyPercent = -1;
-        public string WeeklyResetStr = "";
-        public double FiveHourPercent = -1;
-        public string FiveHourResetStr = "";
+        public List<QuotaGroupData> Groups = new List<QuotaGroupData>();
         public string PlanName = "";
         public int PromptCredits = 0;
         public int FlowCredits = 0;
@@ -72,14 +86,6 @@ namespace GeminiQuotaMonitor {
         private StackPanel offlinePanel;
         private Border updateBannerV;
         private TextBlock updateBannerTextV;
-        private TextBlock txtWeeklyTitle;
-        private TextBlock txtWeeklySubtitle;
-        private TextBlock txtWeeklyPct;
-        private WpfPath pathWeeklyArc;
-        private TextBlock txtFiveHourTitle;
-        private TextBlock txtFiveHourSubtitle;
-        private TextBlock txtFiveHourPct;
-        private WpfPath pathFiveHourArc;
         private TextBlock txtFooter;
         private Border pinBtnV;
         private TextBlock pinTbV;
@@ -89,12 +95,6 @@ namespace GeminiQuotaMonitor {
 
         // Horizontal mode elements
         private FrameworkElement horizontalContainer;
-        private TextBlock txtWeeklySubtitleH;
-        private TextBlock txtWeeklyPctH;
-        private WpfPath pathWeeklyArcH;
-        private TextBlock txtFiveHourSubtitleH;
-        private TextBlock txtFiveHourPctH;
-        private WpfPath pathFiveHourArcH;
         private StackPanel quotaPanelH;
         private StackPanel offlinePanelH;
         private StackPanel statusPanelH;
@@ -123,10 +123,10 @@ namespace GeminiQuotaMonitor {
         private bool isResizing = false;
         private double dragOffsetX = 0;
         private const double HORIZONTAL_THRESHOLD = 320.0;
-        private const double MIN_HORIZONTAL_WIDTH = 340.0;
-        private const double VERTICAL_WIDTH = 236.0;
-        private const double DEFAULT_HORIZONTAL_WIDTH = 460.0;
-        private const double HORIZONTAL_STATUS_THRESHOLD = 595.0;
+        private const double MIN_HORIZONTAL_WIDTH = 420.0;
+        private const double VERTICAL_WIDTH = 244.0;
+        private const double DEFAULT_HORIZONTAL_WIDTH = 670.0;
+        private const double HORIZONTAL_STATUS_THRESHOLD = 810.0;
         private const int QUOTA_REFRESH_INTERVAL_SECONDS = 30;
 
         private bool antigravityEverSeen = false;
@@ -521,7 +521,7 @@ namespace GeminiQuotaMonitor {
             headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             txtHeader = new TextBlock {
-                Text = "Gemini Models",
+                Text = "Antigravity Usage",
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(Color.FromRgb(161, 161, 170)), // #A1A1AA
@@ -574,18 +574,14 @@ namespace GeminiQuotaMonitor {
             headerGrid.Children.Add(controlsStack);
             rootStack.Children.Add(headerGrid);
 
-            // --- QUOTA PANEL (When Antigravity is connected) ---
+            // --- QUOTA PANEL (When Antigravity is connected, dynamically populated per usage group) ---
             quotaPanel = new StackPanel();
-
-            // ITEM 1: FIVE HOUR LIMIT (Tageslimit / Kurzzeit-Limit)
-            var fiveHourGrid = CreateMetricRow("Five Hour Limit Remaining", "Laden...", out txtFiveHourTitle, out txtFiveHourSubtitle, out txtFiveHourPct, out pathFiveHourArc);
-            fiveHourGrid.Margin = new Thickness(0, 0, 0, 4);
-            quotaPanel.Children.Add(fiveHourGrid);
-
-            // ITEM 2: WEEKLY LIMIT
-            var weeklyGrid = CreateMetricRow("Weekly Limit Remaining", "Laden...", out txtWeeklyTitle, out txtWeeklySubtitle, out txtWeeklyPct, out pathWeeklyArc);
-            weeklyGrid.Margin = new Thickness(0, 0, 0, 3);
-            quotaPanel.Children.Add(weeklyGrid);
+            quotaPanel.Children.Add(new TextBlock {
+                Text = "Lade Nutzungsdaten...",
+                FontSize = 10.5,
+                Foreground = new SolidColorBrush(Color.FromRgb(138, 138, 142)),
+                Margin = new Thickness(0, 2, 0, 4)
+            });
 
             rootStack.Children.Add(quotaPanel);
 
@@ -717,21 +713,13 @@ namespace GeminiQuotaMonitor {
             var titleStack = new StackPanel {
                 Orientation = Orientation.Horizontal,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 6, 0),
+                Margin = new Thickness(0, 0, 5, 0),
                 ToolTip = "Gemini Quota Monitor v" + localAppVersion
             };
             titleStack.Children.Add(new TextBlock {
                 Text = "✦",
-                FontSize = 10,
-                Foreground = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 3, 0)
-            });
-            titleStack.Children.Add(new TextBlock {
-                Text = "Gemini",
                 FontSize = 11,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Color.FromRgb(161, 161, 170)),
+                Foreground = new SolidColorBrush(Color.FromRgb(59, 130, 246)),
                 VerticalAlignment = VerticalAlignment.Center
             });
             Grid.SetColumn(titleStack, 0);
@@ -746,81 +734,14 @@ namespace GeminiQuotaMonitor {
             // 2: Content Area (Quota Panel & Offline Panel)
             var centerContainer = new Grid { VerticalAlignment = VerticalAlignment.Center };
 
-            // 2a: Quota Panel Horizontal (All stats one after another)
+            // 2a: Quota Panel Horizontal (All usage groups dynamically placed one after another)
             quotaPanelH = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-
-            // 5-Hour Metric (Tageslimit / Kurzzeit-Limit)
-            var fiveHourStackH = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            fiveHourStackH.Children.Add(new TextBlock {
-                Text = "5h",
-                FontSize = 10.5,
-                FontWeight = FontWeights.Medium,
-                Foreground = new SolidColorBrush(Color.FromRgb(161, 161, 170)),
-                VerticalAlignment = VerticalAlignment.Center
-            });
-            txtFiveHourPctH = new TextBlock {
-                Text = "--%",
-                FontSize = 11.5,
-                FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(Color.FromRgb(228, 228, 231)),
-                Margin = new Thickness(4, 0, 3, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            fiveHourStackH.Children.Add(txtFiveHourPctH);
-
-            var ringFiveHourH = new Grid { Width = 14, Height = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) };
-            ringFiveHourH.Children.Add(new Ellipse { Width = 14, Height = 14, Stroke = new SolidColorBrush(Color.FromRgb(46, 46, 54)), StrokeThickness = 1.8 });
-            pathFiveHourArcH = new WpfPath { StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
-            ringFiveHourH.Children.Add(pathFiveHourArcH);
-            fiveHourStackH.Children.Add(ringFiveHourH);
-
-            txtFiveHourSubtitleH = new TextBlock {
+            quotaPanelH.Children.Add(new TextBlock {
                 Text = "Laden...",
-                FontSize = 9.5,
+                FontSize = 10,
                 Foreground = new SolidColorBrush(Color.FromRgb(113, 113, 122)),
                 VerticalAlignment = VerticalAlignment.Center
-            };
-            fiveHourStackH.Children.Add(txtFiveHourSubtitleH);
-            quotaPanelH.Children.Add(fiveHourStackH);
-
-            // Divider between 5h and Weekly
-            var divW5 = CreateDivider();
-            divW5.Margin = new Thickness(7, 0, 7, 0);
-            quotaPanelH.Children.Add(divW5);
-
-            // Weekly Metric
-            var weeklyStackH = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            weeklyStackH.Children.Add(new TextBlock {
-                Text = "Weekly",
-                FontSize = 10.5,
-                FontWeight = FontWeights.Medium,
-                Foreground = new SolidColorBrush(Color.FromRgb(161, 161, 170)),
-                VerticalAlignment = VerticalAlignment.Center
             });
-            txtWeeklyPctH = new TextBlock {
-                Text = "--%",
-                FontSize = 11.5,
-                FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush(Color.FromRgb(228, 228, 231)),
-                Margin = new Thickness(4, 0, 3, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            weeklyStackH.Children.Add(txtWeeklyPctH);
-
-            var ringWeeklyH = new Grid { Width = 14, Height = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 4, 0) };
-            ringWeeklyH.Children.Add(new Ellipse { Width = 14, Height = 14, Stroke = new SolidColorBrush(Color.FromRgb(46, 46, 54)), StrokeThickness = 1.8 });
-            pathWeeklyArcH = new WpfPath { StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
-            ringWeeklyH.Children.Add(pathWeeklyArcH);
-            weeklyStackH.Children.Add(ringWeeklyH);
-
-            txtWeeklySubtitleH = new TextBlock {
-                Text = "Laden...",
-                FontSize = 9.5,
-                Foreground = new SolidColorBrush(Color.FromRgb(113, 113, 122)),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            weeklyStackH.Children.Add(txtWeeklySubtitleH);
-            quotaPanelH.Children.Add(weeklyStackH);
 
             centerContainer.Children.Add(quotaPanelH);
 
@@ -1041,7 +962,7 @@ namespace GeminiQuotaMonitor {
 
             UpdateLayout();
 
-            // Re-anchor bottom
+            // Re-anchor bottom & keep within screen bounds
             var workArea = SystemParameters.WorkArea;
             double newTop = currentBottom - ActualHeight;
             if (newTop + ActualHeight > workArea.Bottom) {
@@ -1051,6 +972,10 @@ namespace GeminiQuotaMonitor {
                 newTop = workArea.Top + 14;
             }
             Top = newTop;
+
+            if (Left + ActualWidth > workArea.Right) {
+                Left = Math.Max(workArea.Left + 14, workArea.Right - ActualWidth - 14);
+            }
         }
 
         private void ToggleLayoutMode() {
@@ -1276,6 +1201,9 @@ namespace GeminiQuotaMonitor {
         }
 
         private void ApplyData(QuotaData data) {
+            double prevBottom = Top + ActualHeight;
+            bool shouldReanchorVertical = IsLoaded && !isHorizontalMode && ActualHeight > 0;
+
             if (!data.Success) {
                 quotaPanel.Visibility = Visibility.Collapsed;
                 offlinePanel.Visibility = Visibility.Visible;
@@ -1286,6 +1214,9 @@ namespace GeminiQuotaMonitor {
                 if (!isApplyingUpdate && !isCheckingUpdate) {
                     UpdateFooterText();
                 }
+                if (shouldReanchorVertical) {
+                    ReanchorVerticalWindow(prevBottom);
+                }
                 return;
             }
 
@@ -1295,49 +1226,217 @@ namespace GeminiQuotaMonitor {
             if (quotaPanelH != null) quotaPanelH.Visibility = Visibility.Visible;
             if (offlinePanelH != null) offlinePanelH.Visibility = Visibility.Collapsed;
 
-            // Weekly
-            if (data.WeeklyPercent >= 0) {
-                string pct = Math.Round(data.WeeklyPercent) + "%";
-                txtWeeklyPct.Text = pct;
-                txtWeeklySubtitle.Text = data.WeeklyResetStr;
-                UpdateRing(pathWeeklyArc, data.WeeklyPercent);
-
-                if (txtWeeklyPctH != null) txtWeeklyPctH.Text = pct;
-                if (txtWeeklySubtitleH != null) txtWeeklySubtitleH.Text = CleanResetString(data.WeeklyResetStr);
-                UpdateRing(pathWeeklyArcH, data.WeeklyPercent, 14);
-            } else {
-                txtWeeklyPct.Text = "--%";
-                txtWeeklySubtitle.Text = "Nicht verfügbar";
-                pathWeeklyArc.Data = null;
-
-                if (txtWeeklyPctH != null) txtWeeklyPctH.Text = "--%";
-                if (txtWeeklySubtitleH != null) txtWeeklySubtitleH.Text = "N/A";
-                if (pathWeeklyArcH != null) pathWeeklyArcH.Data = null;
-            }
-
-            // Five Hour
-            if (data.FiveHourPercent >= 0) {
-                string pct = Math.Round(data.FiveHourPercent) + "%";
-                txtFiveHourPct.Text = pct;
-                txtFiveHourSubtitle.Text = data.FiveHourResetStr;
-                UpdateRing(pathFiveHourArc, data.FiveHourPercent);
-
-                if (txtFiveHourPctH != null) txtFiveHourPctH.Text = pct;
-                if (txtFiveHourSubtitleH != null) txtFiveHourSubtitleH.Text = CleanResetString(data.FiveHourResetStr);
-                UpdateRing(pathFiveHourArcH, data.FiveHourPercent, 14);
-            } else {
-                txtFiveHourPct.Text = "--%";
-                txtFiveHourSubtitle.Text = "Nicht verfügbar";
-                pathFiveHourArc.Data = null;
-
-                if (txtFiveHourPctH != null) txtFiveHourPctH.Text = "--%";
-                if (txtFiveHourSubtitleH != null) txtFiveHourSubtitleH.Text = "N/A";
-                if (pathFiveHourArcH != null) pathFiveHourArcH.Data = null;
-            }
+            RenderVerticalQuotaGroups(data.Groups);
+            RenderHorizontalQuotaGroups(data.Groups);
 
             if (!isApplyingUpdate && !isCheckingUpdate) {
                 UpdateFooterText();
             }
+
+            if (shouldReanchorVertical) {
+                ReanchorVerticalWindow(prevBottom);
+            }
+        }
+
+        private void ReanchorVerticalWindow(double previousBottom) {
+            UpdateLayout();
+            var workArea = SystemParameters.WorkArea;
+            double newTop = previousBottom - ActualHeight;
+            if (newTop + ActualHeight > workArea.Bottom) {
+                newTop = workArea.Bottom - ActualHeight - 14;
+            }
+            if (newTop < workArea.Top) {
+                newTop = workArea.Top + 14;
+            }
+            Top = newTop;
+        }
+
+        private void RenderVerticalQuotaGroups(List<QuotaGroupData> groups) {
+            quotaPanel.Children.Clear();
+
+            if (groups == null || groups.Count == 0) {
+                quotaPanel.Children.Add(new TextBlock {
+                    Text = "Keine Nutzungsdaten verfügbar",
+                    FontSize = 10.5,
+                    Foreground = new SolidColorBrush(Color.FromRgb(138, 138, 142)),
+                    Margin = new Thickness(0, 2, 0, 4)
+                });
+                return;
+            }
+
+            for (int i = 0; i < groups.Count; i++) {
+                QuotaGroupData group = groups[i];
+                if (i > 0) {
+                    quotaPanel.Children.Add(new Border {
+                        Height = 1,
+                        Background = new SolidColorBrush(Color.FromRgb(45, 45, 52)),
+                        Margin = new Thickness(0, 4, 0, 5)
+                    });
+                }
+
+                var groupHeader = new TextBlock {
+                    Text = string.IsNullOrEmpty(group.DisplayName) ? "Usage" : group.DisplayName,
+                    FontSize = 10,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Color.FromRgb(147, 197, 253)), // #93C5FD
+                    Margin = new Thickness(0, 0, 0, 3)
+                };
+                if (!string.IsNullOrEmpty(group.Description)) {
+                    groupHeader.ToolTip = group.Description;
+                }
+                quotaPanel.Children.Add(groupHeader);
+
+                for (int j = 0; j < group.Buckets.Count; j++) {
+                    QuotaBucketData bucket = group.Buckets[j];
+                    TextBlock lblTitle;
+                    TextBlock lblSubtitle;
+                    TextBlock lblPct;
+                    WpfPath arcPath;
+
+                    string title = string.IsNullOrEmpty(bucket.DisplayName) ? bucket.BucketId : bucket.DisplayName;
+                    string subtitle = bucket.RemainingPercent >= 0 ? bucket.ResetStr : "Nicht verfügbar";
+                    var row = CreateMetricRow(title, subtitle, out lblTitle, out lblSubtitle, out lblPct, out arcPath);
+                    row.Margin = new Thickness(0, 0, 0, j == group.Buckets.Count - 1 ? 2 : 4);
+                    if (!string.IsNullOrEmpty(bucket.Description)) {
+                        row.ToolTip = bucket.Description;
+                    }
+
+                    if (bucket.RemainingPercent >= 0) {
+                        lblPct.Text = Math.Round(bucket.RemainingPercent) + "%";
+                        UpdateRing(arcPath, bucket.RemainingPercent);
+                    } else {
+                        lblPct.Text = "--%";
+                        arcPath.Data = null;
+                    }
+
+                    quotaPanel.Children.Add(row);
+                }
+            }
+        }
+
+        private void RenderHorizontalQuotaGroups(List<QuotaGroupData> groups) {
+            if (quotaPanelH == null) return;
+            quotaPanelH.Children.Clear();
+
+            if (groups == null || groups.Count == 0) {
+                quotaPanelH.Children.Add(new TextBlock {
+                    Text = "Keine Daten",
+                    FontSize = 10,
+                    Foreground = new SolidColorBrush(Color.FromRgb(113, 113, 122)),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+                return;
+            }
+
+            for (int i = 0; i < groups.Count; i++) {
+                QuotaGroupData group = groups[i];
+                if (i > 0) {
+                    var groupDiv = CreateDivider();
+                    groupDiv.Margin = new Thickness(8, 0, 8, 0);
+                    quotaPanelH.Children.Add(groupDiv);
+                }
+
+                var lblGroup = new TextBlock {
+                    Text = GetShortGroupLabel(group.DisplayName),
+                    FontSize = 10,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = new SolidColorBrush(Color.FromRgb(147, 197, 253)), // #93C5FD
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(0, 0, 6, 0)
+                };
+                if (!string.IsNullOrEmpty(group.Description)) {
+                    lblGroup.ToolTip = group.DisplayName + "\n" + group.Description;
+                } else {
+                    lblGroup.ToolTip = group.DisplayName;
+                }
+                quotaPanelH.Children.Add(lblGroup);
+
+                for (int j = 0; j < group.Buckets.Count; j++) {
+                    QuotaBucketData bucket = group.Buckets[j];
+                    if (j > 0) {
+                        quotaPanelH.Children.Add(new TextBlock {
+                            Text = "·",
+                            FontSize = 10.5,
+                            Foreground = new SolidColorBrush(Color.FromRgb(82, 82, 91)),
+                            VerticalAlignment = VerticalAlignment.Center,
+                            Margin = new Thickness(5, 0, 5, 0)
+                        });
+                    }
+
+                    var bucketStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+                    string bucketTooltip = string.IsNullOrEmpty(bucket.Description)
+                        ? bucket.DisplayName
+                        : bucket.DisplayName + "\n" + bucket.Description;
+                    if (!string.IsNullOrEmpty(bucketTooltip)) {
+                        bucketStack.ToolTip = bucketTooltip;
+                    }
+
+                    bucketStack.Children.Add(new TextBlock {
+                        Text = GetShortBucketLabel(bucket),
+                        FontSize = 10,
+                        FontWeight = FontWeights.Medium,
+                        Foreground = new SolidColorBrush(Color.FromRgb(161, 161, 170)),
+                        VerticalAlignment = VerticalAlignment.Center
+                    });
+
+                    var pctText = new TextBlock {
+                        Text = bucket.RemainingPercent >= 0 ? Math.Round(bucket.RemainingPercent) + "%" : "--%",
+                        FontSize = 11,
+                        FontWeight = FontWeights.Bold,
+                        Foreground = new SolidColorBrush(Color.FromRgb(228, 228, 231)),
+                        Margin = new Thickness(3, 0, 3, 0),
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                    bucketStack.Children.Add(pctText);
+
+                    var ringGrid = new Grid { Width = 14, Height = 14, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 3, 0) };
+                    ringGrid.Children.Add(new Ellipse { Width = 14, Height = 14, Stroke = new SolidColorBrush(Color.FromRgb(46, 46, 54)), StrokeThickness = 1.8 });
+                    var arcPath = new WpfPath { StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+                    if (bucket.RemainingPercent >= 0) {
+                        UpdateRing(arcPath, bucket.RemainingPercent, 14);
+                    }
+                    ringGrid.Children.Add(arcPath);
+                    bucketStack.Children.Add(ringGrid);
+
+                    bucketStack.Children.Add(new TextBlock {
+                        Text = bucket.RemainingPercent >= 0 ? CleanResetString(bucket.ResetStr) : "N/A",
+                        FontSize = 9.5,
+                        Foreground = new SolidColorBrush(Color.FromRgb(113, 113, 122)),
+                        VerticalAlignment = VerticalAlignment.Center
+                    });
+
+                    quotaPanelH.Children.Add(bucketStack);
+                }
+            }
+        }
+
+        private static string GetShortGroupLabel(string displayName) {
+            if (string.IsNullOrWhiteSpace(displayName)) return "Usage";
+            string trimmed = displayName.Trim();
+            if (trimmed.IndexOf("Gemini", StringComparison.OrdinalIgnoreCase) >= 0) return "Gemini";
+            bool hasClaude = trimmed.IndexOf("Claude", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool hasGpt = trimmed.IndexOf("GPT", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (hasClaude && hasGpt) return "Claude/GPT";
+            if (hasClaude) return "Claude";
+            if (hasGpt) return "GPT";
+            return trimmed.Length > 12 ? trimmed.Substring(0, 12) : trimmed;
+        }
+
+        private static string GetShortBucketLabel(QuotaBucketData bucket) {
+            if (bucket == null) return "";
+            if (string.Equals(bucket.Window, "5h", StringComparison.OrdinalIgnoreCase) ||
+                bucket.BucketId.EndsWith("-5h", StringComparison.OrdinalIgnoreCase)) {
+                return "5h";
+            }
+            if (bucket.IsWeekly ||
+                string.Equals(bucket.Window, "weekly", StringComparison.OrdinalIgnoreCase) ||
+                bucket.BucketId.EndsWith("-weekly", StringComparison.OrdinalIgnoreCase)) {
+                return "Wk";
+            }
+            if (!string.IsNullOrWhiteSpace(bucket.Window)) {
+                return bucket.Window;
+            }
+            return string.IsNullOrWhiteSpace(bucket.DisplayName) ? bucket.BucketId : bucket.DisplayName;
         }
 
         private static string CleanResetString(string raw) {
@@ -1583,28 +1682,61 @@ namespace GeminiQuotaMonitor {
             var respObj = (Dictionary<string, object>)dict["response"];
             if (respObj.ContainsKey("groups") && respObj["groups"] is ArrayList) {
                 var groups = (ArrayList)respObj["groups"];
-                foreach (Dictionary<string, object> g in groups) {
-                    string dName = g.ContainsKey("displayName") && g["displayName"] != null ? g["displayName"].ToString() : "";
-                    bool isGeminiGroup = dName.IndexOf("Gemini", StringComparison.OrdinalIgnoreCase) >= 0;
+                foreach (object item in groups) {
+                    var g = item as Dictionary<string, object>;
+                    if (g == null) continue;
 
-                    if (isGeminiGroup && g.ContainsKey("buckets") && g["buckets"] is ArrayList) {
-                        var buckets = (ArrayList)g["buckets"];
-                        foreach (Dictionary<string, object> b in buckets) {
-                            string bId = b.ContainsKey("bucketId") && b["bucketId"] != null ? b["bucketId"].ToString() : "";
-                            string win = b.ContainsKey("window") && b["window"] != null ? b["window"].ToString() : "";
-                            object remObj = b.ContainsKey("remainingFraction") ? b["remainingFraction"] : null;
-                            string resetTime = b.ContainsKey("resetTime") && b["resetTime"] != null ? b["resetTime"].ToString() : "";
+                    string dName = g.ContainsKey("displayName") && g["displayName"] != null ? g["displayName"].ToString().Trim() : "";
+                    string gDesc = g.ContainsKey("description") && g["description"] != null ? g["description"].ToString().Trim() : "";
 
-                            double frac = ParseFraction(remObj);
+                    if (!g.ContainsKey("buckets") || !(g["buckets"] is ArrayList)) continue;
+                    var buckets = (ArrayList)g["buckets"];
 
-                            if (string.Equals(bId, "gemini-weekly", StringComparison.OrdinalIgnoreCase) || string.Equals(win, "weekly", StringComparison.OrdinalIgnoreCase)) {
-                                data.WeeklyPercent = frac * 100.0;
-                                data.WeeklyResetStr = FormatResetTime(resetTime, true);
-                            } else if (string.Equals(bId, "gemini-5h", StringComparison.OrdinalIgnoreCase) || string.Equals(win, "5h", StringComparison.OrdinalIgnoreCase)) {
-                                data.FiveHourPercent = frac * 100.0;
-                                data.FiveHourResetStr = FormatResetTime(resetTime, false);
-                            }
+                    var groupData = new QuotaGroupData {
+                        DisplayName = string.IsNullOrEmpty(dName) ? "Usage" : dName,
+                        Description = gDesc
+                    };
+
+                    int originalIndex = 0;
+                    foreach (object bObj in buckets) {
+                        var b = bObj as Dictionary<string, object>;
+                        if (b == null) continue;
+
+                        string bId = b.ContainsKey("bucketId") && b["bucketId"] != null ? b["bucketId"].ToString().Trim() : "";
+                        string bName = b.ContainsKey("displayName") && b["displayName"] != null ? b["displayName"].ToString().Trim() : "";
+                        string bDesc = b.ContainsKey("description") && b["description"] != null ? b["description"].ToString().Trim() : "";
+                        string win = b.ContainsKey("window") && b["window"] != null ? b["window"].ToString().Trim() : "";
+                        object remObj = b.ContainsKey("remainingFraction") ? b["remainingFraction"] : null;
+                        string resetTime = b.ContainsKey("resetTime") && b["resetTime"] != null ? b["resetTime"].ToString().Trim() : "";
+
+                        bool isFiveHour = string.Equals(win, "5h", StringComparison.OrdinalIgnoreCase)
+                            || bId.EndsWith("-5h", StringComparison.OrdinalIgnoreCase);
+                        bool isWeekly = string.Equals(win, "weekly", StringComparison.OrdinalIgnoreCase)
+                            || bId.EndsWith("-weekly", StringComparison.OrdinalIgnoreCase);
+
+                        if (string.IsNullOrEmpty(bName)) {
+                            bName = isFiveHour ? "Five Hour Limit Remaining"
+                                  : isWeekly ? "Weekly Limit Remaining"
+                                  : (!string.IsNullOrEmpty(bId) ? bId : "Limit Remaining");
                         }
+
+                        var bucketData = new QuotaBucketData {
+                            BucketId = bId,
+                            DisplayName = bName,
+                            Description = bDesc,
+                            Window = win,
+                            RemainingPercent = remObj != null ? ParseFraction(remObj) * 100.0 : -1,
+                            ResetStr = FormatResetTime(resetTime, isWeekly),
+                            IsWeekly = isWeekly,
+                            SortOrder = (isFiveHour ? 0 : (isWeekly ? 100 : 200)) + originalIndex
+                        };
+                        groupData.Buckets.Add(bucketData);
+                        originalIndex++;
+                    }
+
+                    if (groupData.Buckets.Count > 0) {
+                        groupData.Buckets.Sort((a, b) => a.SortOrder.CompareTo(b.SortOrder));
+                        data.Groups.Add(groupData);
                     }
                 }
             }
@@ -1634,22 +1766,41 @@ namespace GeminiQuotaMonitor {
                 }
             }
 
-            // Fallback if 5h wasn't in QuotaSummary
-            if (data.FiveHourPercent < 0 && u.ContainsKey("cascadeModelConfigData") && u["cascadeModelConfigData"] is Dictionary<string, object>) {
+            // Fallback if QuotaSummary returned no groups
+            if (data.Groups.Count == 0 && u.ContainsKey("cascadeModelConfigData") && u["cascadeModelConfigData"] is Dictionary<string, object>) {
                 var cm = (Dictionary<string, object>)u["cascadeModelConfigData"];
                 if (cm.ContainsKey("clientModelConfigs") && cm["clientModelConfigs"] is ArrayList) {
                     var cfgs = (ArrayList)cm["clientModelConfigs"];
-                    foreach (Dictionary<string, object> c in cfgs) {
+                    var seenGroups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                    foreach (object item in cfgs) {
+                        var c = item as Dictionary<string, object>;
+                        if (c == null) continue;
                         string lbl = c.ContainsKey("label") && c["label"] != null ? c["label"].ToString() : "";
                         if (!c.ContainsKey("quotaInfo") || !(c["quotaInfo"] is Dictionary<string, object>)) continue;
                         var qi = (Dictionary<string, object>)c["quotaInfo"];
+                        if (!qi.ContainsKey("remainingFraction")) continue;
 
-                        if (lbl.IndexOf("Gemini", StringComparison.OrdinalIgnoreCase) >= 0 && qi.ContainsKey("remainingFraction")) {
-                            data.FiveHourPercent = ParseFraction(qi["remainingFraction"]) * 100.0;
-                            if (qi.ContainsKey("resetTime") && qi["resetTime"] != null) {
-                                data.FiveHourResetStr = FormatResetTime(qi["resetTime"].ToString(), false);
-                            }
-                            break;
+                        string fallbackGroupName = null;
+                        if (lbl.IndexOf("Gemini", StringComparison.OrdinalIgnoreCase) >= 0) {
+                            fallbackGroupName = "Gemini Models";
+                        } else if (lbl.IndexOf("Claude", StringComparison.OrdinalIgnoreCase) >= 0 || lbl.IndexOf("GPT", StringComparison.OrdinalIgnoreCase) >= 0) {
+                            fallbackGroupName = "Claude and GPT models";
+                        }
+
+                        if (fallbackGroupName != null && seenGroups.Add(fallbackGroupName)) {
+                            string resetRaw = qi.ContainsKey("resetTime") && qi["resetTime"] != null ? qi["resetTime"].ToString() : "";
+                            var grp = new QuotaGroupData { DisplayName = fallbackGroupName };
+                            grp.Buckets.Add(new QuotaBucketData {
+                                BucketId = "fallback-5h",
+                                DisplayName = "Five Hour Limit Remaining",
+                                Window = "5h",
+                                RemainingPercent = ParseFraction(qi["remainingFraction"]) * 100.0,
+                                ResetStr = FormatResetTime(resetRaw, false),
+                                IsWeekly = false,
+                                SortOrder = 0
+                            });
+                            data.Groups.Add(grp);
                         }
                     }
                 }
@@ -1742,7 +1893,7 @@ namespace GeminiQuotaMonitor {
                 TimeSpan diff = dt - DateTime.Now;
                 if (diff.TotalSeconds <= 0) return "Resets now";
 
-                if (isWeekly) {
+                if (isWeekly || diff.TotalDays >= 1.0) {
                     int days = (int)Math.Floor(diff.TotalDays);
                     int hours = diff.Hours;
                     if (days > 0) {
@@ -1766,7 +1917,7 @@ namespace GeminiQuotaMonitor {
     }
 
     public static class UpdateManager {
-        public const string DefaultAppVersion = "1.2";
+        public const string DefaultAppVersion = "1.3";
         public const string VersionFileName = "VERSION";
         public const string DefaultGitHubRepo = "hschenke/gemini-quota-monitor";
         public const string DefaultGitHubBranch = "main";

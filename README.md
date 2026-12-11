@@ -1,6 +1,6 @@
 # Gemini Quota Monitor (Kompaktes Desktop-Widget)
 
-Ein ultrakompaktes, natives Windows-Desktop-Widget (WPF), das deine aktuellen Gemini-Quotas (5-Stunden-Limit & Wochenlimit) wie im Antigravity-Menü in Echtzeit anzeigt.
+Ein ultrakompaktes, natives Windows-Desktop-Widget (WPF), das alle aktuellen Antigravity-Quotas aus **View Usage** (z. B. **Gemini Models** sowie **Claude and GPT models** mit jeweils 5-Stunden- und Wochenlimit) dynamisch in Echtzeit anzeigt.
 
 ## Neuerungen & Features
 - **Antigravity 2.x Daemon-Discovery:**
@@ -10,9 +10,12 @@ Ein ultrakompaktes, natives Windows-Desktop-Widget (WPF), das deine aktuellen Ge
   - Prüft beim Start (im Hintergrund nach 3 Sekunden) sowie regelmäßig alle 6 Stunden auf GitHub (`hschenke/gemini-quota-monitor`), ob eine neuere Version vorliegt (primär per Git mit automatischem HTTP-Fallback auf `raw.githubusercontent.com` / GitHub Tags API).
   - Über den **`⬆`-Button** in der Titelleiste lässt sich jederzeit manuell nach Updates suchen; bei verfügbarem Update leuchtet der Button grün und in der Kompakt-Ansicht erscheint zusätzlich ein klickbares Update-Banner.
   - Nach Bestätigung wird die neue Version atomar heruntergeladen/gezogen und die Anwendung startet automatisch in der aktualisierten Version neu (lokale Einstellungen in `update_config.local.json` bleiben vollständig erhalten).
+- **Alle Usage-Gruppen aus Antigravity „View Usage“:**
+  - Liest sämtliche vom Antigravity Language Server gemeldeten Gruppen und Buckets dynamisch aus (`RetrieveUserQuotaSummary`), aktuell z. B. **Gemini Models** und **Claude and GPT models** mit jeweils **Five Hour Limit Remaining** und **Weekly Limit Remaining**.
+  - Tooltips auf Gruppen- und Limit-Zeilen zeigen die zugehörigen Modelle und Detailbeschreibungen an.
 - **Zwei Ansichtsmodi (Kompaktkarte & Einzeiler):**
-  - **Kompakt-Karten-Ansicht (Standard):** Vertikales Widget (236px) mit 2 Zeilen: **Five Hour Limit Remaining** und **Weekly Limit Remaining**.
-  - **Lange Zeilen-Ansicht (Ticker / Statusleiste):** Flacher, eleganter Einzeiler (~32px hoch), in dem beide Angaben nebeneinander stehen (`5h 100% ◯ 4h 0m | Weekly 100% ◯ 1d 0h`).
+  - **Kompakt-Karten-Ansicht (Standard):** Vertikales Widget (244px), das alle vorhandenen Usage-Gruppen übersichtlich mit Trennlinien und jeweils 5h- und Wochenlimit darstellt.
+  - **Lange Zeilen-Ansicht (Ticker / Statusleiste):** Flacher, eleganter Einzeiler (~32px hoch), in dem alle Usage-Gruppen nebeneinander stehen (`Gemini 5h 94% ◯ 4h 49m · Wk 6% ◯ 2d 8h | Claude/GPT 5h 21% ◯ 4h 52m · Wk 61% ◯ 6d 23h`).
 - **Mit der Maus langziehbar (Interaktives Resizing):**
   - Am rechten Rand befindet sich ein dezenter Zieh-Griff (`❙`), der beim Drüberfahren aufleuchtet (`↔`).
   - Zieht man das Widget nach rechts auf, wechselt es ab ~320px automatisch in die flache Einzeiler-Ansicht.

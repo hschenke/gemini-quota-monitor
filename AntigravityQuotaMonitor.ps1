@@ -2,8 +2,8 @@
 <#
 .SYNOPSIS
     Gemini Quota Monitor (WPF GUI)
-    Zeigt die aktuelle Modell-Auslastung und Quota-Limits (5-Stunden- und Wochenlimit)
-    fuer Gemini Modelle in einem kompakten Fenster an und aktualisiert sich automatisch jede Minute.
+    Zeigt alle aktuellen Modell-Auslastungen und Quota-Limits (5-Stunden- und Wochenlimits)
+    wie in Antigravity "View Usage" in einem kompakten Fenster an und aktualisiert sich automatisch alle 30 Sekunden.
 #>
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -74,10 +74,10 @@ try {
             <TextBlock Name="TxtStatusBanner" Text="Verbindung zu Antigravity wird hergestellt..." FontSize="11" Foreground="#FDE047" TextWrapping="Wrap"/>
         </Border>
 
-        <!-- Quota Cards List (Nur Gemini Modelle) -->
+        <!-- Quota Cards List (Alle Usage-Gruppen) -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
             <StackPanel Name="QuotaContainer">
-                <!-- Dynamically loaded Gemini card -->
+                <!-- Dynamically loaded usage group cards -->
             </StackPanel>
         </ScrollViewer>
 
@@ -357,125 +357,120 @@ function Update-QuotaView {
     $fCred = if ($user.planStatus.availableFlowCredits -ne $null) { $user.planStatus.availableFlowCredits } else { 0 }
     $txtCredits.Text = "Credits: $pCred Prompt / $fCred Flow"
 
-    # Rebuild Cards (Nur Gemini)
+    # Rebuild Cards (Alle Usage-Gruppen aus View Usage)
     $quotaContainer.Children.Clear()
 
-    # Gemini Modell-Namen extrahieren
-    $allConfigs = $user.cascadeModelConfigData.clientModelConfigs
-    $geminiConfigs = if ($allConfigs) { $allConfigs | Where-Object { $_.label -like "*Gemini*" } } else { @() }
+    $groupsToRender = @()
+    if ($quotaSummary -and $quotaSummary.groups -and $quotaSummary.groups.Count -gt 0) {
+        $groupsToRender = @($quotaSummary.groups)
+    } else {
+        # Fallback auf clientModelConfigs, falls QuotaSummary nicht verfuegbar war
+        $allConfigs = $user.cascadeModelConfigData.clientModelConfigs
+        if ($allConfigs) {
+            $geminiConfigs = @($allConfigs | Where-Object { $_.label -like "*Gemini*" -and $_.quotaInfo })
+            if ($geminiConfigs.Count -gt 0) {
+                $groupsToRender += [PSCustomObject]@{
+                    displayName = "Gemini Models"
+                    description = ""
+                    buckets     = @(
+                        [PSCustomObject]@{
+                            bucketId          = "fallback-5h"
+                            displayName       = "Five Hour Limit Remaining"
+                            window            = "5h"
+                            remainingFraction = $geminiConfigs[0].quotaInfo.remainingFraction
+                            resetTime         = $geminiConfigs[0].quotaInfo.resetTime
+                        }
+                    )
+                }
+            }
+            $thirdPartyConfigs = @($allConfigs | Where-Object { ($_.label -like "*Claude*" -or $_.label -like "*GPT*") -and $_.quotaInfo })
+            if ($thirdPartyConfigs.Count -gt 0) {
+                $groupsToRender += [PSCustomObject]@{
+                    displayName = "Claude and GPT models"
+                    description = ""
+                    buckets     = @(
+                        [PSCustomObject]@{
+                            bucketId          = "fallback-3p-5h"
+                            displayName       = "Five Hour Limit Remaining"
+                            window            = "5h"
+                            remainingFraction = $thirdPartyConfigs[0].quotaInfo.remainingFraction
+                            resetTime         = $thirdPartyConfigs[0].quotaInfo.resetTime
+                        }
+                    )
+                }
+            }
+        }
+    }
 
-    if (-not $geminiConfigs -and -not $quotaSummary) {
+    if ($groupsToRender.Count -eq 0) {
         $lblNone = New-Object System.Windows.Controls.TextBlock
-        $lblNone.Text = "Keine Gemini Modelle verfuegbar."
+        $lblNone.Text = "Keine Nutzungsdaten verfuegbar."
         $lblNone.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#A1A1AA")
         [void]$quotaContainer.Children.Add($lblNone)
         return
     }
 
-    # Modellfamilien ohne duplizierte High/Medium/Low Bezeichnungen
-    $modelFamilies = $geminiConfigs | ForEach-Object {
-        $_.label -replace '\s*\((High|Medium|Low)\)', ''
-    } | Select-Object -Unique
-    $modelNames = if ($modelFamilies) { $modelFamilies -join "  |  " } else { "Gemini Flash & Pro" }
+    foreach ($group in $groupsToRender) {
+        if (-not $group.buckets -or $group.buckets.Count -eq 0) { continue }
 
-    # Quota Buckets aus QuotaSummary oder Fallback
-    $weeklyPct = $null
-    $weeklyResetText = $null
-    $fiveHourPct = $null
-    $fiveHourResetText = $null
+        # Sortiere Buckets: 5h zuerst, dann weekly, danach weitere
+        $sortedBuckets = @($group.buckets | Sort-Object {
+            if ($_.window -eq '5h' -or $_.bucketId -like '*-5h') { 0 }
+            elseif ($_.window -eq 'weekly' -or $_.bucketId -like '*-weekly') { 1 }
+            else { 2 }
+        })
 
-    if ($quotaSummary -and $quotaSummary.groups) {
-        $geminiGroup = $quotaSummary.groups | Where-Object { $_.displayName -like "*Gemini*" }
-        if ($geminiGroup -and $geminiGroup.buckets) {
-            $weeklyB = $geminiGroup.buckets | Where-Object { $_.bucketId -eq 'gemini-weekly' -or $_.window -eq 'weekly' }
-            if ($weeklyB) {
-                $weeklyPct = [math]::Round($weeklyB.remainingFraction * 100, 1)
-                $weeklyResetText = Format-Reset-Weekly $weeklyB.resetTime $now
-            }
+        $border = New-Object System.Windows.Controls.Border
+        $border.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#1E1E24")
+        $border.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#2D2D38")
+        $border.BorderThickness = New-Object System.Windows.Thickness(1)
+        $border.CornerRadius = New-Object System.Windows.CornerRadius(8)
+        $border.Padding = New-Object System.Windows.Thickness(14)
+        $border.Margin = New-Object System.Windows.Thickness(0, 0, 0, 10)
 
-            $fiveHourB = $geminiGroup.buckets | Where-Object { $_.bucketId -eq 'gemini-5h' -or $_.window -eq '5h' }
-            if ($fiveHourB) {
-                $fiveHourPct = [math]::Round($fiveHourB.remainingFraction * 100, 1)
-                $fiveHourResetText = Format-Reset-Short $fiveHourB.resetTime $now
-            }
+        $cardStack = New-Object System.Windows.Controls.StackPanel
+
+        $lblHeader = New-Object System.Windows.Controls.TextBlock
+        $lblHeader.Text = if ($group.displayName) { $group.displayName } else { "Usage" }
+        $lblHeader.FontWeight = [System.Windows.FontWeights]::Bold
+        $lblHeader.FontSize = 14
+        $lblHeader.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#FFFFFF")
+        [void]$cardStack.Children.Add($lblHeader)
+
+        if ($group.description) {
+            $lblSub = New-Object System.Windows.Controls.TextBlock
+            $lblSub.Text = $group.description
+            $lblSub.FontSize = 10.5
+            $lblSub.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#71717A")
+            $lblSub.TextWrapping = [System.Windows.TextWrapping]::Wrap
+            $lblSub.Margin = New-Object System.Windows.Thickness(0, 3, 0, 12)
+            [void]$cardStack.Children.Add($lblSub)
+        } else {
+            $lblHeader.Margin = New-Object System.Windows.Thickness(0, 0, 0, 10)
         }
+
+        for ($i = 0; $i -lt $sortedBuckets.Count; $i++) {
+            $b = $sortedBuckets[$i]
+            if ($i -gt 0) {
+                $sep = New-Object System.Windows.Controls.Border
+                $sep.Height = 1
+                $sep.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#282834")
+                $sep.Margin = New-Object System.Windows.Thickness(0, 12, 0, 12)
+                [void]$cardStack.Children.Add($sep)
+            }
+
+            $isWeekly = ($b.window -eq 'weekly' -or $b.bucketId -like '*-weekly')
+            $titleText = if ($b.displayName) { $b.displayName } elseif ($isWeekly) { "Weekly Limit Remaining" } else { "Five Hour Limit Remaining" }
+            $pctVal = if ($b.remainingFraction -ne $null) { [math]::Round([double]$b.remainingFraction * 100, 1) } else { 0 }
+            $resetText = if ($isWeekly) { Format-Reset-Weekly $b.resetTime $now } else { Format-Reset-Short $b.resetTime $now }
+
+            $block = New-LimitBlock $titleText $pctVal $resetText
+            [void]$cardStack.Children.Add($block)
+        }
+
+        $border.Child = $cardStack
+        [void]$quotaContainer.Children.Add($border)
     }
-
-    # Fallback fuer 5h-Limit, falls QuotaSummary nicht verfuegbar war
-    if ($fiveHourPct -eq $null -and $geminiConfigs.Count -gt 0) {
-        $first = $geminiConfigs[0]
-        $fiveHourPct = [math]::Round($first.quotaInfo.remainingFraction * 100, 1)
-        $fiveHourResetText = Format-Reset-Short $first.quotaInfo.resetTime $now
-    }
-
-    # Card Border
-    $border = New-Object System.Windows.Controls.Border
-    $border.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#1E1E24")
-    $border.BorderBrush = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#2D2D38")
-    $border.BorderThickness = New-Object System.Windows.Thickness(1)
-    $border.CornerRadius = New-Object System.Windows.CornerRadius(8)
-    $border.Padding = New-Object System.Windows.Thickness(14)
-    $border.Margin = New-Object System.Windows.Thickness(0, 0, 0, 10)
-
-    $cardStack = New-Object System.Windows.Controls.StackPanel
-
-    # Card Header
-    $lblHeader = New-Object System.Windows.Controls.TextBlock
-    $lblHeader.Text = "Gemini Modell-Pool"
-    $lblHeader.FontWeight = [System.Windows.FontWeights]::Bold
-    $lblHeader.FontSize = 14
-    $lblHeader.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#FFFFFF")
-    [void]$cardStack.Children.Add($lblHeader)
-
-    $lblSub = New-Object System.Windows.Controls.TextBlock
-    $lblSub.Text = "Geteiltes Kontingent fuer Flash & Pro Modelle"
-    $lblSub.FontSize = 11
-    $lblSub.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#71717A")
-    $lblSub.Margin = New-Object System.Windows.Thickness(0, 2, 0, 14)
-    [void]$cardStack.Children.Add($lblSub)
-
-    # 1. Block: 5-Stunden-Limit (Kurzzeit)
-    if ($fiveHourPct -ne $null) {
-        $block5h = New-LimitBlock "5-Stunden-Limit (Kurzzeit)" $fiveHourPct $fiveHourResetText
-        [void]$cardStack.Children.Add($block5h)
-    }
-
-    # Trennlinie zwischen den Limits
-    $sep1 = New-Object System.Windows.Controls.Border
-    $sep1.Height = 1
-    $sep1.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#282834")
-    $sep1.Margin = New-Object System.Windows.Thickness(0, 12, 0, 12)
-    [void]$cardStack.Children.Add($sep1)
-
-    # 2. Block: Wochenlimit (7 Tage)
-    if ($weeklyPct -ne $null) {
-        $blockWeekly = New-LimitBlock "Wochenlimit (7 Tage)" $weeklyPct $weeklyResetText
-        [void]$cardStack.Children.Add($blockWeekly)
-    } else {
-        $lblNoWeekly = New-Object System.Windows.Controls.TextBlock
-        $lblNoWeekly.Text = "Wochenlimit: Keine Daten vom Server erhalten"
-        $lblNoWeekly.FontSize = 12
-        $lblNoWeekly.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#71717A")
-        [void]$cardStack.Children.Add($lblNoWeekly)
-    }
-
-    # Trennlinie vor Modell-Liste
-    $sep2 = New-Object System.Windows.Controls.Border
-    $sep2.Height = 1
-    $sep2.Background = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#282834")
-    $sep2.Margin = New-Object System.Windows.Thickness(0, 12, 0, 8)
-    [void]$cardStack.Children.Add($sep2)
-
-    # Gemini model list
-    $lblModels = New-Object System.Windows.Controls.TextBlock
-    $lblModels.Text = "Modelle: $modelNames"
-    $lblModels.FontSize = 10
-    $lblModels.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#71717A")
-    $lblModels.TextWrapping = [System.Windows.TextWrapping]::Wrap
-    [void]$cardStack.Children.Add($lblModels)
-
-    $border.Child = $cardStack
-    [void]$quotaContainer.Children.Add($border)
 }
 
 # Refresh button handler
