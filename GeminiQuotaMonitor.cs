@@ -34,6 +34,7 @@ namespace GeminiQuotaMonitor {
             }
 
             UpdateManager.CleanOldExecutable();
+            SidecarRegistrar.EnsureRegistered();
 
             var app = new Application();
             app.Run(new MainWindow());
@@ -1916,8 +1917,89 @@ namespace GeminiQuotaMonitor {
         }
     }
 
+    public static class SidecarRegistrar {
+        private const string SidecarFolderName = "gemini-quota-monitor";
+        private const string SidecarFileName = "sidecar.json";
+        private const string DefaultRestartPolicy = "on-failure";
+        private const string DefaultDescription = "Gemini Quota Monitor Desktop Widget";
+
+        public static void EnsureRegistered() {
+            try {
+                string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                if (string.IsNullOrWhiteSpace(userProfile)) return;
+
+                string exePath = GetCurrentExecutablePath();
+                if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath)) return;
+                if (exePath.EndsWith(".old", StringComparison.OrdinalIgnoreCase)) return;
+
+                string sidecarDir = Path.Combine(
+                    userProfile,
+                    ".gemini",
+                    "config",
+                    "sidecars",
+                    SidecarFolderName);
+                string sidecarFile = Path.Combine(sidecarDir, SidecarFileName);
+
+                if (IsAlreadyRegisteredForPath(sidecarFile, exePath)) {
+                    return;
+                }
+
+                Directory.CreateDirectory(sidecarDir);
+                string json = BuildSidecarJson(exePath);
+                File.WriteAllText(sidecarFile, json, new UTF8Encoding(false));
+            } catch (IOException ex) {
+                Debug.WriteLine("Sidecar-Registrierung fehlgeschlagen (I/O): " + ex.Message);
+            } catch (UnauthorizedAccessException ex) {
+                Debug.WriteLine("Sidecar-Registrierung fehlgeschlagen (Berechtigung): " + ex.Message);
+            }
+        }
+
+        private static string GetCurrentExecutablePath() {
+            try {
+                string path = Process.GetCurrentProcess().MainModule.FileName;
+                return string.IsNullOrWhiteSpace(path) ? null : Path.GetFullPath(path);
+            } catch (Exception) {
+                return null;
+            }
+        }
+
+        private static bool IsAlreadyRegisteredForPath(string sidecarFile, string expectedExePath) {
+            if (!File.Exists(sidecarFile)) return false;
+
+            try {
+                string rawJson = File.ReadAllText(sidecarFile, Encoding.UTF8);
+                var serializer = new JavaScriptSerializer();
+                var parsed = serializer.DeserializeObject(rawJson) as Dictionary<string, object>;
+                if (parsed == null || !parsed.ContainsKey("command")) return false;
+
+                string existingCommand = parsed["command"] as string;
+                if (string.IsNullOrWhiteSpace(existingCommand)) return false;
+
+                return string.Equals(
+                    Path.GetFullPath(existingCommand),
+                    Path.GetFullPath(expectedExePath),
+                    StringComparison.OrdinalIgnoreCase);
+            } catch (Exception) {
+                return false;
+            }
+        }
+
+        private static string BuildSidecarJson(string exePath) {
+            var serializer = new JavaScriptSerializer();
+            string escapedCommand = serializer.Serialize(exePath);
+            var sb = new StringBuilder();
+            sb.AppendLine("{");
+            sb.AppendLine("  \"command\": " + escapedCommand + ",");
+            sb.AppendLine("  \"args\": [],");
+            sb.AppendLine("  \"restart_policy\": \"" + DefaultRestartPolicy + "\",");
+            sb.AppendLine("  \"description\": \"" + DefaultDescription + "\"");
+            sb.AppendLine("}");
+            return sb.ToString();
+        }
+    }
+
     public static class UpdateManager {
-        public const string DefaultAppVersion = "1.3";
+        public const string DefaultAppVersion = "1.4";
         public const string VersionFileName = "VERSION";
         public const string DefaultGitHubRepo = "hschenke/gemini-quota-monitor";
         public const string DefaultGitHubBranch = "main";

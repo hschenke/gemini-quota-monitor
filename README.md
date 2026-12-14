@@ -22,8 +22,9 @@ Ein ultrakompaktes, natives Windows-Desktop-Widget (WPF), das alle aktuellen Ant
   - Zieht man es wieder nach links zusammen, springt es automatisch in die kompakte Kartenform zurück.
   - **Doppelklick** auf den Zieh-Griff oder Klick auf den **`↔`-Button** schaltet sofort zwischen beiden Modi um.
   - Der untere Rand bleibt beim Umschalten automatisch am Bildschirm verankert.
-- **Automatischer Start & Beenden mit Antigravity:**
-  - Kann als nativer Google Antigravity Sidecar eingerichtet werden (`~/.gemini/config/sidecars/gemini-quota-monitor/sidecar.json`).
+- **Automatischer Start & Beenden mit Antigravity (Zero-Config Sidecar):**
+  - Registriert sich beim ersten Start (z. B. per Doppelklick auf `GeminiQuotaMonitor.exe`) **vollautomatisch selbst** als nativer Google Antigravity Sidecar unter `~/.gemini/config/sidecars/gemini-quota-monitor/sidecar.json` – ganz ohne manuelles Skript oder Pfadanpassung.
+  - Wird der Projektordner später verschoben, aktualisiert das Widget den Sidecar-Pfad beim nächsten Start automatisch mit.
   - Startet **automatisch**, sobald Antigravity gestartet wird.
   - Beendet sich **sofort automatisch**, sobald das **letzte** Antigravity-Fenster geschlossen wird (unabhängig von eventuell weiterlaufenden Hintergrund-/Sidecar-Prozessen).
   - Eingebauter Single-Instance-Mutex: Verhindert Mehrfachstarts oder überlappende Fenster.
@@ -50,6 +51,17 @@ Analog zu `Backup-HOLLI` sucht die Anwendung beim Update-Check in folgender Prio
 
 ---
 
+## Einrichtung auf einem weiteren PC (ohne Skript)
+
+1. Repository klonen oder als ZIP herunterladen (z. B. nach `%USERPROFILE%\projects\gemini-quota-monitor`).
+2. [`GeminiQuotaMonitor.exe`](GeminiQuotaMonitor.exe) **einmal per Doppelklick starten**.
+   - Das Widget trägt sich automatisch als Antigravity-Sidecar unter `%USERPROFILE%\.gemini\config\sidecars\gemini-quota-monitor\sidecar.json` ein.
+3. Antigravity neu starten – ab sofort startet und schließt das Widget automatisch mit Antigravity.
+
+*(Optional für automatisierte/Headless-Setups ohne GUI-Start: [`install_sidecar.ps1`](install_sidecar.ps1) ausführen.)*
+
+---
+
 ## Starten & Build
 
 - **Automatisch:** Startet und schließt sich synchron mit Google Antigravity (via Sidecar-Konfiguration).
@@ -63,4 +75,5 @@ Analog zu `Backup-HOLLI` sucht die Anwendung beim Update-Check in folgender Prio
 - [`update_config.json`](update_config.json): Konfiguration für den GitHub-Update-Check.
 - [`build.bat`](build.bat): Build-Skript für `csc.exe`.
 - [`app.ico`](app.ico): Anwendungs-Icon.
+- [`install_sidecar.ps1`](install_sidecar.ps1): Optionales PowerShell-Skript für die Headless-Registrierung des Antigravity-Sidecars.
 - [`AntigravityQuotaMonitor.ps1`](AntigravityQuotaMonitor.ps1): Optionale PowerShell-GUI-Variante.
