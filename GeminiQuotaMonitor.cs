@@ -6,6 +6,7 @@ using System.IO;
 using System.Management;
 using System.Net;
 using System.Net.Cache;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -1999,9 +2000,34 @@ namespace GeminiQuotaMonitor {
     }
 
     public static class UpdateManager {
-        public const string DefaultAppVersion = "1.4";
         public const string VersionFileName = "VERSION";
+        private const string FallbackAppVersion = "0.0";
+        public static readonly string DefaultAppVersion = ReadEmbeddedVersion();
         public const string DefaultGitHubRepo = "hschenke/gemini-quota-monitor";
+
+        private static string ReadEmbeddedVersion() {
+            try {
+                using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(VersionFileName)) {
+                    if (stream != null) {
+                        using (var reader = new StreamReader(stream, Encoding.UTF8)) {
+                            string line = reader.ReadLine();
+                            if (!string.IsNullOrWhiteSpace(line)) {
+                                string cleaned = line.Trim();
+                                if (cleaned.StartsWith("v", StringComparison.OrdinalIgnoreCase)) {
+                                    cleaned = cleaned.Substring(1);
+                                }
+                                if (ConvertToComparableVersion(cleaned) != null) {
+                                    return cleaned;
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                Debug.WriteLine("Eingebettete VERSION konnte nicht gelesen werden: " + ex.Message);
+            }
+            return FallbackAppVersion;
+        }
         public const string DefaultGitHubBranch = "main";
         private const int HttpTimeoutMilliseconds = 8000;
         private const int GitTimeoutMilliseconds = 10000;
@@ -2399,7 +2425,10 @@ namespace GeminiQuotaMonitor {
             return status;
         }
 
-        public static UpdateStatus GetRemoteVersionFromHttp(string repository, string branchName, string localVersion = DefaultAppVersion) {
+        public static UpdateStatus GetRemoteVersionFromHttp(string repository, string branchName, string localVersion = null) {
+            if (string.IsNullOrWhiteSpace(localVersion)) {
+                localVersion = DefaultAppVersion;
+            }
             var status = new UpdateStatus { LocalVersion = localVersion, Source = "HTTP" };
             if (!IsSafeGitIdentifier(repository) || repository.IndexOf('/') <= 0 || !IsSafeGitIdentifier(branchName)) {
                 status.Reason = "Ungültige Repository- oder Branch-Angabe.";
