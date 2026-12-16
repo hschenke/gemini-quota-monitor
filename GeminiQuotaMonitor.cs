@@ -83,6 +83,7 @@ namespace GeminiQuotaMonitor {
     public class MainWindow : Window {
         // Vertical mode elements
         private FrameworkElement verticalContainer;
+        private Grid verticalHeaderGrid;
         private TextBlock txtHeader;
         private StackPanel quotaPanel;
         private StackPanel offlinePanel;
@@ -487,6 +488,19 @@ namespace GeminiQuotaMonitor {
             // Allow dragging window anywhere on the background
             outerBorder.MouseLeftButtonDown += (s, e) => {
                 if (isResizing) return;
+                if (e.ClickCount == 2) {
+                    if (isHorizontalMode) {
+                        e.Handled = true;
+                        ToggleLayoutMode();
+                    } else if (verticalHeaderGrid != null) {
+                        Point pos = e.GetPosition(outerBorder);
+                        if (pos.Y <= outerBorder.Padding.Top + verticalHeaderGrid.ActualHeight) {
+                            e.Handled = true;
+                            ToggleLayoutMode();
+                        }
+                    }
+                    return;
+                }
                 if (e.LeftButton == MouseButtonState.Pressed) {
                     DragMove();
                 }
@@ -518,7 +532,17 @@ namespace GeminiQuotaMonitor {
             var rootStack = new StackPanel();
 
             // --- HEADER ---
-            var headerGrid = new Grid { Margin = new Thickness(0, 0, 0, 4) };
+            var headerGrid = new Grid {
+                Margin = new Thickness(0, 0, 0, 4),
+                Background = Brushes.Transparent
+            };
+            verticalHeaderGrid = headerGrid;
+            headerGrid.MouseLeftButtonDown += (s, e) => {
+                if (e.ClickCount == 2) {
+                    e.Handled = true;
+                    ToggleLayoutMode();
+                }
+            };
             headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -528,7 +552,7 @@ namespace GeminiQuotaMonitor {
                 FontWeight = FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(Color.FromRgb(161, 161, 170)), // #A1A1AA
                 VerticalAlignment = VerticalAlignment.Center,
-                ToolTip = "Gemini Quota Monitor v" + localAppVersion
+                ToolTip = "Gemini Quota Monitor v" + localAppVersion + " (Doppelklick: Ansicht wechseln)"
             };
             Grid.SetColumn(txtHeader, 0);
             headerGrid.Children.Add(txtHeader);
@@ -704,7 +728,16 @@ namespace GeminiQuotaMonitor {
         }
 
         private FrameworkElement BuildHorizontalUI() {
-            var hGrid = new Grid { VerticalAlignment = VerticalAlignment.Center };
+            var hGrid = new Grid {
+                VerticalAlignment = VerticalAlignment.Center,
+                Background = Brushes.Transparent
+            };
+            hGrid.MouseLeftButtonDown += (s, e) => {
+                if (e.ClickCount == 2) {
+                    e.Handled = true;
+                    ToggleLayoutMode();
+                }
+            };
             hGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // 0: Title
             hGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); // 1: Div
             hGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // 2: Quotas / Offline
@@ -716,7 +749,7 @@ namespace GeminiQuotaMonitor {
                 Orientation = Orientation.Horizontal,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 5, 0),
-                ToolTip = "Gemini Quota Monitor v" + localAppVersion
+                ToolTip = "Gemini Quota Monitor v" + localAppVersion + " (Doppelklick: Ansicht wechseln)"
             };
             titleStack.Children.Add(new TextBlock {
                 Text = "✦",
