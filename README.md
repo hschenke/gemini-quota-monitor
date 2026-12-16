@@ -20,7 +20,7 @@ Ein ultrakompaktes, natives Windows-Desktop-Widget (WPF), das alle aktuellen Ant
   - Am rechten Rand befindet sich ein dezenter Zieh-Griff (`❙`), der beim Drüberfahren aufleuchtet (`↔`).
   - Zieht man das Widget nach rechts auf, wechselt es ab ~320px automatisch in die flache Einzeiler-Ansicht.
   - Zieht man es wieder nach links zusammen, springt es automatisch in die kompakte Kartenform zurück.
-  - **Doppelklick** auf den Zieh-Griff oder Klick auf den **`↔`-Button** schaltet sofort zwischen beiden Modi um.
+  - **Doppelklick** auf die obere Titelleiste / Zeilenleiste, **Doppelklick** auf den Zieh-Griff oder Klick auf den **`↔`-Button** schaltet sofort zwischen beiden Modi um.
   - Der untere Rand bleibt beim Umschalten automatisch am Bildschirm verankert.
 - **Automatischer Start & Beenden mit Antigravity (Zero-Config Sidecar):**
   - Registriert sich beim ersten Start (z. B. per Doppelklick auf `GeminiQuotaMonitor.exe`) **vollautomatisch selbst** als nativer Google Antigravity Sidecar unter `~/.gemini/config/sidecars/gemini-quota-monitor/sidecar.json` – ganz ohne manuelles Skript oder Pfadanpassung.
