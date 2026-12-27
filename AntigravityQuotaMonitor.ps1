@@ -279,7 +279,7 @@ function Format-Reset-Short ($utcStr, $now) {
 function New-LimitBlock ($titleText, $pct, $resetText) {
     $block = New-Object System.Windows.Controls.StackPanel
 
-    $colorHex = if ($pct -ge 50) { "#10B981" }
+    $colorHex = if ($pct -ge 30) { "#10B981" }
                 elseif ($pct -ge 20) { "#F59E0B" }
                 else { "#EF4444" }
 

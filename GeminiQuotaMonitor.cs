@@ -1481,7 +1481,7 @@ namespace GeminiQuotaMonitor {
 
         private void UpdateRing(WpfPath arcPath, double pct, double size = 15) {
             if (arcPath == null) return;
-            var color = pct >= 50 ? Color.FromRgb(90, 143, 83)      // Green
+            var color = pct >= 30 ? Color.FromRgb(90, 143, 83)      // Green
                       : pct >= 20 ? Color.FromRgb(217, 119, 6)     // Amber
                       : Color.FromRgb(220, 38, 38);               // Red
             arcPath.Stroke = new SolidColorBrush(color);
