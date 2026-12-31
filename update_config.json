@@ -2,7 +2,7 @@
   "$comment": "Konfiguration fuer Gemini Quota Monitor Online-Update",
   "updateCheck": {
     "enabled": true,
-    "repository": "hschenke/gemini-quota-monitor",
+    "repository": "holli-tools/gemini-quota-monitor",
     "branch": "main"
   }
 }

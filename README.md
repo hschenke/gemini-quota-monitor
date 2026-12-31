@@ -7,7 +7,7 @@ Ein ultrakompaktes, natives Windows-Desktop-Widget (WPF), das alle aktuellen Ant
   - Erkennt laufende Antigravity-Instanzen zuverlässig über die Daemon-Discovery-Dateien (`~/.gemini/antigravity/daemon/*.json`) inklusive automatischem Fallback auf Kommandozeilen-Parameter (`--csrf_token`).
 - **Automatische GitHub-Update-Prüfung & Direkt-Update:**
   - Zentrale Versionsnummer in der Datei [`VERSION`](VERSION).
-  - Prüft beim Start (im Hintergrund nach 3 Sekunden) sowie regelmäßig alle 6 Stunden auf GitHub (`hschenke/gemini-quota-monitor`), ob eine neuere Version vorliegt (primär per Git mit automatischem HTTP-Fallback auf `raw.githubusercontent.com` / GitHub Tags API).
+  - Prüft beim Start (im Hintergrund nach 3 Sekunden) sowie regelmäßig alle 6 Stunden auf GitHub (`holli-tools/gemini-quota-monitor`), ob eine neuere Version vorliegt (primär per Git mit automatischem HTTP-Fallback auf `raw.githubusercontent.com` / GitHub Tags API).
   - Über den **`⬆`-Button** in der Titelleiste lässt sich jederzeit manuell nach Updates suchen; bei verfügbarem Update leuchtet der Button grün und in der Kompakt-Ansicht erscheint zusätzlich ein klickbares Update-Banner.
   - Nach Bestätigung wird die neue Version atomar heruntergeladen/gezogen und die Anwendung startet automatisch in der aktualisierten Version neu (lokale Einstellungen in `update_config.local.json` bleiben vollständig erhalten).
 - **Alle Usage-Gruppen aus Antigravity „View Usage“:**
@@ -47,7 +47,7 @@ Ein ultrakompaktes, natives Windows-Desktop-Widget (WPF), das alle aktuellen Ant
 Die Anwendung sucht beim Update-Check in folgender Priorität:
 1. **`update_config.local.json`** (rein lokal, wird durch `.gitignore` ignoriert und beim Update nicht überschrieben)
 2. **`update_config.<PC-NAME>.json`** (rechnerspezifisch)
-3. **`update_config.json`** (Standardkonfiguration für `hschenke/gemini-quota-monitor`, Branch `main`)
+3. **`update_config.json`** (Standardkonfiguration für `holli-tools/gemini-quota-monitor`, Branch `main`)
 
 ---
 

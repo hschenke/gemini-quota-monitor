@@ -2036,7 +2036,7 @@ namespace GeminiQuotaMonitor {
         public const string VersionFileName = "VERSION";
         private const string FallbackAppVersion = "0.0";
         public static readonly string DefaultAppVersion = ReadEmbeddedVersion();
-        public const string DefaultGitHubRepo = "hschenke/gemini-quota-monitor";
+        public const string DefaultGitHubRepo = "holli-tools/gemini-quota-monitor";
 
         private static string ReadEmbeddedVersion() {
             try {
